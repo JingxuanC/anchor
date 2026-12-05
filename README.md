@@ -384,11 +384,19 @@ authoritative requirement-by-requirement audit is
 
 Known gaps, roughly by priority:
 
-1. **Ownership lifecycle**: leases/fencing already reject stale writes, but
-   expiry is not enforced and there are no `claim`/`release`/`heartbeat`
-   commands yet — serial agent handoff is safe, concurrent editing is not.
-2. **Rules-file injection**: no managed `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`
-   blocks or SessionStart context injection.
+1. **Ownership lifecycle**: a node records its owner, lease and fencing token,
+   and `takeover` reassigns them, but the CLI resolves a write against the
+   node's *current* lease instead of requiring the caller to present the token it
+   was granted — so a session that has been taken over can still write, and
+   `expires_at` is recorded but never enforced. There are no
+   `claim`/`release`/`heartbeat` commands yet either, so serial agent handoff is
+   safe only as long as exactly one session writes at a time; concurrent editing
+   is not protected.
+2. **Gate coverage**: the managed `CLAUDE.md`/`AGENTS.md` blocks and the
+   SessionStart/PostToolUse/SessionEnd hooks are implemented, but there is no
+   `PreToolUse` gate, so the gate blocks node mutations rather than code edits,
+   `--force` can bypass it, and a verification can be self-issued in the same
+   process.
 3. **Real-agent validation of hooks/MCP** (the benchmark focuses on `wrap`).
 4. **Broader benchmark evidence**: more trials, multiple tasks, public benchmark
    adapters (SWE-bench Verified / Aider polyglot / Terminal-Bench).
